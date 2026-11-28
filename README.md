@@ -84,7 +84,7 @@ Tip: on your phone, use **Share → Add to Home Screen** so the planner opens li
 You can also edit data directly in the Google Sheet. The site picks up those changes on the next sync.
 
 ## Customizing
-- **Mascot / profile picture / leaf:** replace `assets/mascot.svg`, `assets/avatar.svg` or `assets/leaf.svg`
+- **Cat photo / leaf:** replace `assets/cat.jpg` (a square photo works best; it is shown as a circle) or `assets/leaf.svg`
   (keep the file names, or update them in `index.html`). Only use images you have the rights to.
 - **Name and tip:** change them in **Settings**.
 - **Colors:** change the variables at the top of `style.css`.
