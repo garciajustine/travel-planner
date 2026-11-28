@@ -4,5 +4,5 @@
 // your secret key, which you type into the site's Settings and is never
 // stored in this repository.
 window.TRAVEL_PLANNER_CONFIG = {
-  scriptUrl: ""
+  scriptUrl: "https://script.google.com/macros/s/AKfycbwL_UT10zQyrrmq6sLdjNoP5V7yKauWJQzW7mPk4Z60OMsZdOqcAee696Q6RIlP8zOyjA/exec"
 };
