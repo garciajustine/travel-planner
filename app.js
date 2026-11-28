@@ -1,4 +1,4 @@
-/* Sherwood Trip Planner
+/* Travel Planner
  * Data lives in a Google Sheet (via a Google Apps Script web app) and is
  * cached in this browser so the page works offline. Changes made while
  * offline are queued and sent the next time a sync succeeds.
@@ -100,13 +100,13 @@
   };
   const TRIP_TABLES = ['itinerary', 'expenses', 'checklist'];
   const TABLES = ['trips', ...TRIP_TABLES, 'notes'];
-  const DEFAULT_SETTINGS = { siteName: 'Sherwood', tip: 'Save tickets and booking numbers in the plan notes so they sync to your phone.' };
+  const DEFAULT_SETTINGS = { siteName: 'Travel Planner', tip: 'Save tickets and booking numbers in the plan notes so they sync to your phone.' };
 
   // ---------- state ----------
-  const cfg = window.SHERWOOD_CONFIG || {};
-  let local = store.get('sw-local', { selectedTrip: '', scriptUrl: '', secret: '' });
+  const cfg = window.TRAVEL_PLANNER_CONFIG || {};
+  let local = store.get('tp-local', { selectedTrip: '', scriptUrl: '', secret: '' });
   const scriptUrl = () => String(local.scriptUrl || cfg.scriptUrl || '').trim();
-  const saveLocal = () => store.set('sw-local', local);
+  const saveLocal = () => store.set('tp-local', local);
 
   const emptyDb = () => ({ settings: { ...DEFAULT_SETTINGS }, trips: [], itinerary: [], expenses: [], checklist: [], notes: [] });
 
@@ -154,10 +154,10 @@
     return db;
   }
 
-  let db = store.get('sw-db', null);
+  let db = store.get('tp-db', null);
   db = db ? normalize(db) : (scriptUrl() ? emptyDb() : sampleDb());
-  let queue = store.get('sw-queue', []);
-  const saveDb = () => store.set('sw-db', db);
+  let queue = store.get('tp-queue', []);
+  const saveDb = () => store.set('tp-db', db);
   saveDb();
 
   let calMonth = null;
@@ -165,7 +165,7 @@
 
   // ---------- mutations ----------
   function enqueue(op) {
-    if (scriptUrl()) { queue.push(op); store.set('sw-queue', queue); }
+    if (scriptUrl()) { queue.push(op); store.set('tp-queue', queue); }
     saveDb();
     render();
     scheduleFlush();
@@ -212,7 +212,7 @@
         const ops = queue.slice(0, 50);
         await api('POST', { ops });
         queue = queue.slice(ops.length);
-        store.set('sw-queue', queue);
+        store.set('tp-queue', queue);
       }
       const { data } = await api('GET');
       if (!queue.length) { db = normalize(data); saveDb(); }
@@ -270,7 +270,7 @@
     const trip = currentTrip();
     $$('[data-bind]').forEach((el) => { el.textContent = db.settings[el.dataset.bind] || ''; });
     $$('[data-bind-trip]').forEach((el) => { el.textContent = trip ? `· ${trip[el.dataset.bindTrip] || ''}` : ''; });
-    document.title = `${db.settings.siteName || 'Sherwood'} Trip Planner`;
+    document.title = db.settings.siteName || 'Travel Planner';
     $('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
     const upcoming = sortTrips(db.trips).find((t) => tripStatus(t).days > 0 || tripStatus(t).cls === 'now');
@@ -546,8 +546,8 @@
       dlg.close();
       if (changed && scriptUrl() && local.secret) {
         // Connecting to a sheet for the first time: send any local data that isn't there yet.
-        if (!queue.length && !store.get('sw-connected', false)) seedQueueFromLocal();
-        store.set('sw-connected', true);
+        if (!queue.length && !store.get('tp-connected', false)) seedQueueFromLocal();
+        store.set('tp-connected', true);
         sync({ quiet: false });
       }
       render();
@@ -574,7 +574,7 @@
     if (!confirm('Copy the trips and notes already on this device into your Google Sheet?\n\nChoose Cancel if this device only has the sample trip or the sheet already has your data.')) return;
     Object.entries(db.settings).forEach(([key, value]) => queue.push({ op: 'setting', key, value }));
     TABLES.forEach((t) => db[t].forEach((row) => queue.push({ op: 'upsert', table: t, row })));
-    store.set('sw-queue', queue);
+    store.set('tp-queue', queue);
   }
 
   $('#editor-cancel').addEventListener('click', () => dlg.close());
@@ -646,6 +646,6 @@
   setInterval(() => { if (!document.hidden) sync(); }, 60000);
 
   render();
-  if (scriptUrl() && local.secret) store.set('sw-connected', true);
+  if (scriptUrl() && local.secret) store.set('tp-connected', true);
   sync();
 })();

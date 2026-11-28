@@ -1,5 +1,5 @@
 /**
- * Sherwood Trip Planner – Google Sheets backend.
+ * Travel Planner – Google Sheets backend.
  *
  * 1. Open your Google Sheet → Extensions → Apps Script.
  * 2. Replace everything in Code.gs with this file.
@@ -28,7 +28,7 @@ function setup() {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.action !== 'read') return out_({ ok: true, message: 'Sherwood planner backend is running.' });
+  if (p.action !== 'read') return out_({ ok: true, message: 'Travel Planner backend is running.' });
   const authError = checkKey_(p.key);
   if (authError) return out_({ ok: false, error: authError });
   const data = {};

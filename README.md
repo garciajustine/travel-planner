@@ -1,6 +1,6 @@
-# 🍃 Sherwood Trip Planner
+# 🍃 Travel Planner
 
-A cozy, forest-themed trip planner: trips, day-by-day itineraries, expenses and
+A cozy, forest-themed travel planner: trips, day-by-day itineraries, expenses and
 budgets, an upcoming schedule, checklists and notes. It's hosted free on
 **GitHub Pages**, and your data is stored in a **Google Sheet**, so it syncs
 across your phone, tablet and computer.
@@ -23,7 +23,7 @@ The site already works at this point in **local-only** mode, where data stays in
 Do the next steps to sync it everywhere.
 
 ### 2. Create the Google Sheet
-1. Go to <https://sheets.new> and name the sheet, for example *Sherwood Trip Planner*.
+1. Go to <https://sheets.new> and name the sheet, for example *Travel Planner*.
 2. You don't need to add anything to it. The script creates the tabs
    (`trips`, `itinerary`, `expenses`, `checklist`, `notes`, `settings`) automatically.
 
@@ -33,7 +33,7 @@ Do the next steps to sync it everywhere.
    [`apps-script/Code.gs`](apps-script/Code.gs) from this repo.
 3. On the line `const SECRET = 'CHANGE-ME-to-a-long-random-phrase';`, replace the text
    between the quotes with your own secret, such as a long phrase like
-   `wolf-picnic-under-the-moon-2026`. **Keep it private** and don't put it on GitHub.
+   `cat-picnic-under-the-moon-2026`. **Keep it private** and don't put it on GitHub.
 4. Click **💾 Save**.
 5. Optional: choose the `setup` function in the toolbar and click **Run** to create the tabs now.
    Google will ask you to authorize the script. Click **Advanced → Go to (project) → Allow**.
@@ -53,7 +53,7 @@ Do the next steps to sync it everywhere.
 **Option A (recommended):** put the URL in the repo so every device picks it up.
 Edit [`config.js`](config.js) on GitHub and paste the URL:
 ```js
-window.SHERWOOD_CONFIG = {
+window.TRAVEL_PLANNER_CONFIG = {
   scriptUrl: "https://script.google.com/macros/s/XXXX/exec"
 };
 ```
