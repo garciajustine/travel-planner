@@ -41,7 +41,7 @@
     const trail = (m.match(/[.,!?;:)\]]+$/) || [''])[0];
     const url = trail ? m.slice(0, -trail.length) : m;
     const href = /^www\./i.test(url) ? `https://${url}` : url;
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
+    return `<a class="auto-link" href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
   });
   const mapsUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   const truthy = (v) => v === true || v === 'true' || v === 'TRUE' || v === 1 || v === '1';
@@ -78,7 +78,7 @@
         { k: 'title', label: 'What', type: 'text', required: true },
         { row: [{ k: 'date', label: 'Date', type: 'date', required: true }, { k: 'time', label: 'Time', type: 'time' }] },
         { row: [{ k: 'place', label: 'Place', type: 'text' }, { k: 'type', label: 'Type', type: 'select', options: TYPES, def: 'activity' }] },
-        { k: 'notes', label: 'Notes / booking info', type: 'textarea' }
+        { k: 'notes', label: 'Notes / booking info (links become clickable)', type: 'textarea' }
       ]
     },
     expenses: {
@@ -389,7 +389,7 @@
       const t = db.trips.find((x) => x.id === p.tripId);
       return `<li>
         <div class="when">${esc(d.toLocaleDateString(undefined, { month: 'short' }))}<b>${d.getDate()}</b></div>
-        <div class="up-main"><b>${esc(p.title)}</b><span>${esc([p.time, p.place, t && t.name].filter(Boolean).join(' · '))}</span></div>
+        <div class="up-main"><b>${linkify(p.title)}</b><span>${linkify([p.time, p.place, t && t.name].filter(Boolean).join(' · '))}</span></div>
       </li>`;
     }).join('');
   }
@@ -407,11 +407,12 @@
       const dayNo = d && s ? daysBetween(s, d) + 1 : null;
       return `<div>
         <div class="day-head"><b>${dayNo && dayNo > 0 ? `Day ${dayNo}` : 'Unscheduled'}</b><span>${esc(d ? d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : '')}</span></div>
-        ${groups[date].map((p) => `<button type="button" class="plan" data-action="edit" data-table="itinerary" data-id="${esc(p.id)}">
+        ${groups[date].map((p) => `<div class="plan" data-action="edit" data-table="itinerary" data-id="${esc(p.id)}">
           <span class="plan-time">${esc(p.time || '—')}</span>
           <span class="row-icon">${icon(p.type)}</span>
-          <span class="plan-main"><b>${esc(p.title)}</b>${p.place ? `<span class="plan-place">${esc(p.place)}</span>` : ''}${p.notes ? `<span>${esc(p.notes)}</span>` : ''}</span>
-        </button>`).join('')}
+          <span class="plan-main"><b>${linkify(p.title)}</b>${p.place ? `<span class="plan-place">${linkify(p.place)}</span>` : ''}${p.notes ? `<span>${linkify(p.notes)}</span>` : ''}</span>
+          <button type="button" class="icon-btn plan-edit" data-action="edit" data-table="itinerary" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.title)}">✎</button>
+        </div>`).join('')}
       </div>`;
     }).join('')}</div>`;
   }
@@ -483,7 +484,7 @@
       <div class="check-progress"><span>${done} / ${items.length} done</span><div class="bar"><span style="width:${Math.round((done / items.length) * 100)}%"></span></div></div>
       <ul class="check-list">${[...items].sort((a, b) => Number(a.done) - Number(b.done)).map((i) => `
         <li class="${i.done ? 'done' : ''}">
-          <label><input type="checkbox" data-action="toggle" data-id="${esc(i.id)}" ${i.done ? 'checked' : ''}><span>${esc(i.text)}</span></label>
+          <label><input type="checkbox" data-action="toggle" data-id="${esc(i.id)}" ${i.done ? 'checked' : ''}><span>${linkify(i.text)}</span></label>
           <button type="button" class="icon-btn" data-action="edit" data-table="checklist" data-id="${esc(i.id)}" aria-label="Edit ${esc(i.text)}">✎</button>
         </li>`).join('')}</ul>`;
   }
@@ -762,6 +763,33 @@
   // Highlight the nav item for the section in view.
   const navLinks = $$('#nav a');
   navLinks.forEach((a) => a.addEventListener('click', () => { navLinks.forEach((x) => x.classList.toggle('active', x === a)); }));
+
+  // ---------- light / dark mode ----------
+  const root = document.documentElement;
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const themeBtn = $('#theme-toggle');
+  function applyTheme() {
+    const saved = store.get('tp-theme', '');
+    const dark = saved ? saved === 'dark' : sysDark.matches;
+    if (saved) root.setAttribute('data-theme', saved); else root.removeAttribute('data-theme');
+    root.toggleAttribute('data-dark', dark);
+    themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  themeBtn.addEventListener('click', () => {
+    store.set('tp-theme', root.hasAttribute('data-dark') ? 'light' : 'dark');
+    applyTheme();
+  });
+  sysDark.addEventListener('change', applyTheme);
+  applyTheme();
+
+  // ---------- "More" menu on phones ----------
+  const moreBtn = $('#more-btn');
+  const moreSheet = $('#more-sheet');
+  const setMore = (open) => { moreSheet.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open)); };
+  moreBtn.addEventListener('click', (e) => { e.stopPropagation(); setMore(moreSheet.hidden); });
+  document.addEventListener('click', (e) => { if (!moreSheet.hidden && !moreSheet.contains(e.target) && e.target !== moreBtn) setMore(false); });
+  moreSheet.addEventListener('click', (e) => { if (e.target.closest('a, button')) setTimeout(() => setMore(false), 0); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreSheet.hidden) { setMore(false); moreBtn.focus(); } });
 
   const toTop = $('#to-top');
   const onScroll = () => toTop.classList.toggle('show', window.scrollY > 300);
