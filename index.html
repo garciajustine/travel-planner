@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sherwood Trip Planner</title>
+  <link rel="icon" href="assets/leaf.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" aria-label="Main">
+    <div class="sign">
+      <img class="sign-leaf" src="assets/leaf.svg" alt="">
+      <div class="sign-small">Welcome to</div>
+      <div class="sign-name" data-bind="siteName">Sherwood</div>
+      <div class="sign-small">Trip Planner</div>
+    </div>
+    <ul class="nav" id="nav">
+      <li><a href="#top" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Home</a></li>
+      <li><a href="#trips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16l20-6-3-3-6 2-6-5-2 1 4 6-5 2-2-2-2 1zM3 21h18"/></svg>Trips</a></li>
+      <li><a href="#itinerary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M8 16h6"/></svg>Itinerary</a></li>
+      <li><a href="#expenses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M16 15h2M6 7l10-4 2 4"/></svg>Expenses</a></li>
+      <li><a href="#coming-up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"/></svg>Schedule</a></li>
+      <li><a href="#checklist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>Checklist</a></li>
+      <li><a href="#notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg>Notes</a></li>
+      <li><button type="button" data-action="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></li>
+    </ul>
+    <div class="mascot-area">
+      <img class="mascot" src="assets/mascot.svg" alt="The island's wolf ranger, waving">
+      <div class="tip">
+        <div class="tip-title">Travel tip</div>
+        <div class="tip-text" data-bind="tip"></div>
+        <img class="tip-leaf" src="assets/leaf.svg" alt="">
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <header class="hero">
+      <svg class="hero-scene" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect width="1200" height="200" fill="#E7EFDD"/>
+        <path d="M0 120 Q200 84 420 116 T860 104 T1200 108 V200 H0Z" fill="#C9DAB2"/>
+        <path d="M0 158 Q260 128 560 152 T1200 144 V200 H0Z" fill="#A9C38C"/>
+        <rect x="880" y="156" width="320" height="44" fill="#A8CBD0"/>
+        <path d="M1080 170 h60 l-8 10 h-44z" fill="#8A5A2E"/><path d="M1110 170 v-22" stroke="#6E4A2A" stroke-width="2"/>
+        <g fill="#4F7A4A"><path d="M640 170 L668 92 L696 170Z"/><path d="M760 166 L790 58 L820 166Z"/><path d="M800 170 L842 34 L884 170Z"/><path d="M864 166 L892 70 L920 166Z"/></g>
+        <g fill="#3E6A3C"><path d="M716 172 L750 72 L784 172Z"/><path d="M570 172 L594 104 L618 172Z"/></g>
+        <path d="M900 160 L970 96 L1040 160Z" fill="#7FA05A" stroke="#5C7E40" stroke-width="2"/>
+        <path d="M958 160 L970 124 L982 160Z" fill="#5C7E40"/>
+        <path d="M904 96 Q970 70 1036 92" fill="none" stroke="#8A6A45" stroke-width="1.5"/>
+        <g fill="#D9824B"><path d="M920 88 l6 10 l6 -11z"/><path d="M950 79 l6 10 l6 -11z"/><path d="M984 77 l6 10 l6 -11z"/><path d="M1014 84 l6 10 l6 -11z"/></g>
+        <g fill="#F2C95C"><circle cx="600" cy="178" r="4"/><circle cx="616" cy="182" r="3"/><circle cx="700" cy="180" r="4"/><circle cx="880" cy="176" r="3"/></g>
+        <g fill="#F6EFE2"><circle cx="612" cy="172" r="3"/><circle cx="690" cy="186" r="3"/><circle cx="866" cy="182" r="3"/></g>
+      </svg>
+      <div class="hero-inner">
+        <div>
+          <h1><img src="assets/leaf.svg" alt="">Welcome back!</h1>
+          <p class="hero-sub" id="hero-sub"></p>
+        </div>
+        <div class="status-card">
+          <div class="status-lines">
+            <span id="today"></span>
+            <button type="button" id="sync-status" class="sync-status" data-action="sync" title="Sync now"></button>
+          </div>
+          <img class="avatar" src="assets/avatar.svg" alt="Profile picture">
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Overview of selected trip -->
+      <section class="card" id="overview">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Overview</h2>
+          <button type="button" class="link-btn" data-action="edit-trip">Edit trip</button>
+        </div>
+        <div id="overview-body"></div>
+      </section>
+
+      <!-- Trips -->
+      <section class="card" id="trips">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Trips</h2>
+          <button type="button" class="link-btn" data-action="add" data-table="trips">+ New trip</button>
+        </div>
+        <ul class="trip-list" id="trip-list"></ul>
+      </section>
+
+      <!-- Coming up (schedule) -->
+      <section class="card" id="coming-up">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Coming up</h2>
+        </div>
+        <ul class="upcoming" id="upcoming"></ul>
+      </section>
+
+      <!-- Itinerary -->
+      <section class="card span-2" id="itinerary">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Itinerary <span class="muted" data-bind-trip="name"></span></h2>
+          <button type="button" class="link-btn" data-action="add" data-table="itinerary">+ Add plan</button>
+        </div>
+        <div id="itinerary-body"></div>
+      </section>
+
+      <!-- Expenses -->
+      <section class="card" id="expenses">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Expenses</h2>
+          <button type="button" class="link-btn" data-action="add" data-table="expenses">+ Add</button>
+        </div>
+        <div id="expenses-body"></div>
+      </section>
+
+      <!-- Trip card -->
+      <section class="card" id="trip-card"></section>
+
+      <!-- Checklist -->
+      <section class="card" id="checklist">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Checklist</h2>
+          <button type="button" class="link-btn" data-action="add" data-table="checklist">+ Add</button>
+        </div>
+        <div id="checklist-body"></div>
+      </section>
+
+      <!-- Map -->
+      <section class="card map-card">
+        <div class="card-head"><h2><img src="assets/leaf.svg" alt="">Places</h2></div>
+        <svg class="map" viewBox="0 0 300 190" aria-hidden="true">
+          <rect width="300" height="190" fill="#BFDCE0"/>
+          <path d="M28 40 Q40 18 90 22 T200 20 T272 44 Q286 100 268 158 Q220 176 150 170 T34 160 Q14 100 28 40Z" fill="#EADBB0"/>
+          <path d="M40 48 Q60 32 110 36 T210 34 T258 54 Q268 100 254 146 Q210 160 150 154 T50 146 Q32 100 40 48Z" fill="#7FA864"/>
+          <path d="M120 36 Q100 70 140 90 T150 154" fill="none" stroke="#9CC6D0" stroke-width="8" stroke-linecap="round"/>
+          <path d="M70 60 Q100 120 200 110 T240 70" fill="none" stroke="#C9B98E" stroke-width="3" stroke-dasharray="5 4"/>
+          <g fill="#4F7A4A"><circle cx="70" cy="70" r="7"/><circle cx="84" cy="120" r="7"/><circle cx="210" cy="70" r="7"/><circle cx="230" cy="120" r="7"/><circle cx="190" cy="134" r="6"/><circle cx="60" cy="96" r="6"/></g>
+          <g fill="#C8553D"><path d="M170 92c-5 0-8 4-8 8 0 6 8 13 8 13s8-7 8-13c0-4-3-8-8-8z"/><path d="M106 70c-4 0-6 3-6 6 0 5 6 10 6 10s6-5 6-10c0-3-2-6-6-6z"/><path d="M232 42c-4 0-6 3-6 6 0 5 6 10 6 10s6-5 6-10c0-3-2-6-6-6z"/></g>
+        </svg>
+        <ul class="places" id="places"></ul>
+      </section>
+
+      <!-- Notes -->
+      <section class="card wide" id="notes">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Notes</h2>
+          <button type="button" class="pill-btn outline" data-action="add" data-table="notes">+ New note</button>
+        </div>
+        <div class="notes" id="note-list"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog" id="editor-form">
+    <h3 id="editor-title"></h3>
+    <div id="editor-fields"></div>
+    <p class="editor-help" id="editor-help"></p>
+    <div class="dialog-actions">
+      <button type="button" class="pill-btn danger" id="editor-delete">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="pill-btn outline" id="editor-cancel">Cancel</button>
+      <button type="submit" class="pill-btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
