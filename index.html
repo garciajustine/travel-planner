@@ -25,6 +25,7 @@
       <li><a href="#trips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16l20-6-3-3-6 2-6-5-2 1 4 6-5 2-2-2-2 1zM3 21h18"/></svg>Trips</a></li>
       <li><a href="#itinerary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M8 16h6"/></svg>Itinerary</a></li>
       <li><a href="#expenses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M16 15h2M6 7l10-4 2 4"/></svg>Expenses</a></li>
+      <li><a href="#photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l5-5 5 5 2-2 4 4M15 9h.01"/></svg>Gallery</a></li>
       <li><a href="#coming-up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"/></svg>Schedule</a></li>
       <li><a href="#checklist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>Checklist</a></li>
       <li><a href="#notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg>Notes</a></li>
@@ -121,6 +122,22 @@
         <div id="expenses-body"></div>
       </section>
 
+      <!-- Photos -->
+      <section class="card span-2" id="photos">
+        <div class="card-head">
+          <h2><img src="assets/leaf.svg" alt="">Gallery</h2>
+          <div class="gallery-tools">
+            <div class="seg" role="group" aria-label="Which photos to show">
+              <button type="button" data-action="gallery" data-scope="trip" aria-pressed="true">This trip</button>
+              <button type="button" data-action="gallery" data-scope="all" aria-pressed="false">All trips</button>
+            </div>
+            <button type="button" class="pill-btn soft" data-action="pick-photos">+ Add photos</button>
+          </div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" multiple hidden>
+        <div id="photos-body"></div>
+      </section>
+
       <!-- Trip card -->
       <section class="card" id="trip-card"></section>
 
@@ -149,7 +166,7 @@
       </section>
 
       <!-- Notes -->
-      <section class="card wide" id="notes">
+      <section class="card" id="notes">
         <div class="card-head">
           <h2><img src="assets/leaf.svg" alt="">Notes</h2>
           <button type="button" class="pill-btn outline" data-action="add" data-table="notes">+ New note</button>
@@ -172,6 +189,18 @@
       <button type="submit" class="pill-btn">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="viewer" class="viewer" aria-label="Photo">
+  <img id="viewer-img" alt="">
+  <div class="viewer-bar">
+    <div class="viewer-text"><b id="viewer-caption"></b><span id="viewer-date"></span></div>
+    <div class="viewer-actions">
+      <button type="button" class="pill-btn outline" id="viewer-edit">Caption / delete</button>
+      <button type="button" class="pill-btn outline" id="viewer-cover">Set as trip cover</button>
+      <button type="button" class="pill-btn" id="viewer-close">Close</button>
+    </div>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

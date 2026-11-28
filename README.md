@@ -77,6 +77,7 @@ Tip: on your phone, use **Share → Add to Home Screen** so the planner opens li
 | **Itinerary** | Plans grouped by day and sorted by time: flights, stays, food and activities, with notes for booking references. |
 | **Expenses** | Spending vs. budget, amount left, average per day and totals by category. |
 | **Coming up** | Your next plans across all trips. |
+| **Gallery** | Upload photos for each trip (saved in a "Travel Planner Photos" folder in your Google Drive). Switch between **This trip** and **All trips**, tap a photo to view it full size, caption it, delete it or set it as the trip cover. |
 | **Checklist** | Packing list and to-dos per trip. |
 | **Places** | Every place in the itinerary, each linking to Google Maps. |
 | **Notes** | General notes, such as dream trips and tips. |

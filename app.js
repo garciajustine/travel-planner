@@ -98,7 +98,14 @@
       ]
     }
   };
-  const TRIP_TABLES = ['itinerary', 'expenses', 'checklist'];
+  SCHEMA.photos = {
+    noun: 'photo',
+    fields: [
+      { k: 'caption', label: 'Caption', type: 'text' },
+      { k: 'date', label: 'Date', type: 'date' }
+    ]
+  };
+  const TRIP_TABLES = ['itinerary', 'expenses', 'checklist', 'photos'];
   const TABLES = ['trips', ...TRIP_TABLES, 'notes'];
   const DEFAULT_SETTINGS = { siteName: 'Travel Planner', tip: 'Save tickets and booking numbers in the plan notes so they sync to your phone.' };
 
@@ -108,7 +115,7 @@
   const scriptUrl = () => String(local.scriptUrl || cfg.scriptUrl || '').trim();
   const saveLocal = () => store.set('tp-local', local);
 
-  const emptyDb = () => ({ settings: { ...DEFAULT_SETTINGS }, trips: [], itinerary: [], expenses: [], checklist: [], notes: [] });
+  const emptyDb = () => ({ settings: { ...DEFAULT_SETTINGS }, trips: [], itinerary: [], expenses: [], checklist: [], notes: [], photos: [] });
 
   function sampleDb() {
     const t = todayDate();
@@ -155,7 +162,7 @@
   }
 
   let db = store.get('tp-db', null);
-  db = db ? normalize(db) : (scriptUrl() ? emptyDb() : sampleDb());
+  db = db ? normalize(db) : (scriptUrl() ? emptyDb() : normalize(sampleDb()));
   let queue = store.get('tp-queue', []);
   const saveDb = () => store.set('tp-db', db);
   saveDb();
@@ -287,6 +294,7 @@
     renderExpenses(trip);
     renderTripCard(trip);
     renderChecklist(trip);
+    renderPhotos(trip);
     renderPlaces(trip);
     renderNotes();
     renderSync();
@@ -436,10 +444,12 @@
     const el = $('#trip-card');
     const head = '<div class="card-head"><h2><img src="assets/leaf.svg" alt="">Trip</h2></div>';
     if (!trip) { el.innerHTML = head + noTrip; return; }
-    const coverOk = /^https?:\/\//i.test(trip.cover || '');
+    const latest = [...forTrip('photos', trip)].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+    const coverUrl = trip.cover || (latest && latest.url) || '';
+    const coverOk = /^(https?:\/\/|data:image\/)/i.test(coverUrl);
     const map = trip.mapUrl && /^https?:\/\//i.test(trip.mapUrl) ? trip.mapUrl : (trip.destination ? mapsUrl(trip.destination) : '');
     el.innerHTML = `${head}
-      ${coverOk ? `<img class="cover" src="${esc(trip.cover)}" alt="Cover photo for ${esc(trip.name)}" loading="lazy">` : `
+      ${coverOk ? `<img class="cover" src="${esc(coverUrl)}" alt="Cover photo for ${esc(trip.name)}" loading="lazy">` : `
       <svg class="cover-svg" viewBox="0 0 300 170" role="img" aria-label="Illustrated forest path">
         <rect width="300" height="170" fill="#CFE0C0"/>
         <g fill="#4F7A4A"><path d="M10 116 L30 30 L50 116Z"/><path d="M44 110 L66 20 L88 110Z"/><path d="M220 110 L244 22 L268 110Z"/><path d="M256 116 L276 40 L296 116Z"/></g>
@@ -479,6 +489,110 @@
     const area = trip.destination ? `, ${trip.destination}` : '';
     el.innerHTML = places.slice(0, 8).map((p) => `<li><a href="${esc(mapsUrl(p + area))}" target="_blank" rel="noopener"><span>${esc(p)}</span><small>Map ↗</small></a></li>`).join('');
   }
+
+  let uploading = 0;
+  const isImageUrl = (u) => /^(https?:\/\/|data:image\/)/i.test(u || '');
+
+  let galleryScope = store.get('tp-gallery', 'trip');
+  const byNewest = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+  const photoTile = (p, t) => `<button type="button" class="photo" data-action="view-photo" data-id="${esc(p.id)}" aria-label="${esc(p.caption || 'Open photo')}">
+      <img src="${esc(p.url)}" alt="${esc(p.caption || 'Trip photo')}" loading="lazy" referrerpolicy="no-referrer">
+      ${t && t.cover === p.url ? '<span class="badge">Cover</span>' : ''}
+      ${p.caption ? `<span class="cap">${esc(p.caption)}</span>` : ''}
+    </button>`;
+
+  function renderPhotos(trip) {
+    const el = $('#photos-body');
+    $$('[data-action="gallery"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === galleryScope)));
+    const pending = Array.from({ length: uploading }, () => '<div class="photo uploading">Uploading…</div>').join('');
+    if (galleryScope === 'all') {
+      const groups = sortTrips(db.trips).reverse()
+        .map((t) => ({ t, photos: forTrip('photos', t).filter((p) => isImageUrl(p.url)).sort(byNewest) }))
+        .filter((g) => g.photos.length || (uploading && trip && g.t.id === trip.id));
+      if (!groups.length) { el.innerHTML = '<div class="empty">No photos in any trip yet. Tap “+ Add photos” to start your gallery.</div>'; return; }
+      el.innerHTML = groups.map((g) => `<div class="gallery-group">
+        <h3>${esc(g.t.name)}<span>${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}</span></h3>
+        <div class="photo-grid">${trip && g.t.id === trip.id ? pending : ''}${g.photos.map((p) => photoTile(p, g.t)).join('')}</div>
+      </div>`).join('');
+      return;
+    }
+    if (!trip) { el.innerHTML = noTrip; return; }
+    const photos = forTrip('photos', trip).filter((p) => isImageUrl(p.url)).sort(byNewest);
+    if (!photos.length && !uploading) {
+      el.innerHTML = `<div class="empty">No photos for ${esc(trip.name)} yet. Tap “+ Add photos” to upload from your phone or computer.</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="photo-grid">${pending}${photos.map((p) => photoTile(p, trip)).join('')}</div>`;
+  }
+
+  // Shrink photos before upload so they load fast and save Drive space.
+  async function resizeImage(file, maxSide, quality) {
+    let img;
+    try { img = await createImageBitmap(file); } catch {
+      img = await new Promise((res, rej) => {
+        const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read that image'));
+        i.src = URL.createObjectURL(file);
+      });
+    }
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', quality);
+  }
+
+  async function addPhotos(files) {
+    const trip = currentTrip();
+    if (!trip) { toast('Add a trip first'); return; }
+    const online = scriptUrl() && local.secret;
+    const list = Array.from(files).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    if (!list.length) return;
+    uploading += list.length; render();
+    let ok = 0;
+    for (const file of list) {
+      try {
+        const dataUrl = await resizeImage(file, online ? 1600 : 900, online ? 0.85 : 0.75);
+        let url = dataUrl, fileId = '';
+        if (online) {
+          const name = `${trip.name || 'trip'} - ${file.name.replace(/\.[^.]+$/, '')}.jpg`;
+          const res = await api('POST', { action: 'upload', name, mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+          url = res.url; fileId = res.fileId;
+        }
+        const d = file.lastModified ? new Date(file.lastModified) : new Date();
+        uploading--;
+        upsert('photos', { id: uid(), tripId: trip.id, url, fileId, caption: '', date: iso(d) });
+        ok++;
+      } catch (err) {
+        uploading--; render();
+        toast(`Couldn't upload ${file.name}: ${err.message || 'error'}`);
+      }
+    }
+    if (ok) toast(`Added ${ok} photo${ok > 1 ? 's' : ''}${online ? '' : ' (saved on this device only until sync is set up)'}`);
+  }
+
+  const photoInput = $('#photo-input');
+  photoInput.addEventListener('change', () => { const files = photoInput.files; if (files && files.length) addPhotos(files); photoInput.value = ''; });
+
+  // Photo viewer
+  const viewer = $('#viewer');
+  let viewing = null;
+  function openViewer(photo) {
+    viewing = photo;
+    $('#viewer-img').src = photo.url;
+    $('#viewer-img').alt = photo.caption || 'Trip photo';
+    $('#viewer-caption').textContent = photo.caption || 'Untitled photo';
+    $('#viewer-date').textContent = photo.date ? fmtDate(photo.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    viewer.showModal();
+  }
+  $('#viewer-close').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+  $('#viewer-edit').addEventListener('click', () => { viewer.close(); if (viewing) openEditor('photos', viewing); });
+  $('#viewer-cover').addEventListener('click', () => {
+    if (!viewing) return;
+    const trip = db.trips.find((t) => t.id === viewing.tripId);
+    if (trip) { upsert('trips', { ...trip, cover: viewing.url }); toast('Set as trip cover'); }
+    viewer.close();
+  });
 
   function renderNotes() {
     const el = $('#note-list');
@@ -581,7 +695,7 @@
   $('#editor-delete').addEventListener('click', () => {
     if (!editing || !editing.row) return;
     const { table, row } = editing;
-    const label = row.name || row.title || row.text || 'this item';
+    const label = row.name || row.title || row.text || row.caption || (table === 'photos' ? 'this photo' : 'this item');
     const extra = table === 'trips' ? '\n\nIts itinerary, expenses and checklist will be deleted too.' : '';
     if (!confirm(`Delete “${label}”?${extra}`)) return;
     if (table === 'trips') {
@@ -607,6 +721,14 @@
     } else if (action === 'edit-trip') {
       const t = currentTrip();
       openEditor('trips', t);
+    } else if (action === 'gallery') {
+      galleryScope = btn.dataset.scope; store.set('tp-gallery', galleryScope); render();
+    } else if (action === 'pick-photos') {
+      if (!currentTrip()) { toast('Add a trip first'); openEditor('trips', null); return; }
+      photoInput.click();
+    } else if (action === 'view-photo') {
+      const p = db.photos.find((r) => r.id === id);
+      if (p) openViewer(p);
     } else if (action === 'select-trip') {
       local.selectedTrip = id; saveLocal(); calMonth = null; render();
     } else if (action === 'cal') {

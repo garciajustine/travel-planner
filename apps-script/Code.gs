@@ -18,8 +18,11 @@ const TABLES = {
   itinerary: ['id', 'tripId', 'date', 'time', 'title', 'place', 'type', 'notes', 'updated'],
   expenses:  ['id', 'tripId', 'date', 'title', 'category', 'amount', 'paidBy', 'updated'],
   checklist: ['id', 'tripId', 'text', 'done', 'updated'],
-  notes:     ['id', 'title', 'body', 'updated']
+  notes:     ['id', 'title', 'body', 'updated'],
+  photos:    ['id', 'tripId', 'url', 'fileId', 'caption', 'date', 'updated']
 };
+
+const PHOTO_FOLDER = 'Travel Planner Photos';
 
 /** Optional: run once from the editor to create all the tabs up front. */
 function setup() {
@@ -41,6 +44,7 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     const authError = checkKey_(body.key);
     if (authError) return out_({ ok: false, error: authError });
+    if (body.action === 'upload') return out_(uploadPhoto_(body));
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -69,6 +73,7 @@ function applyOp_(op) {
     upsertRow_(op.table, 'id', row);
   } else if (op.op === 'delete') {
     if (!TABLES[op.table] || op.table === 'settings') throw new Error('Unknown table: ' + op.table);
+    if (op.table === 'photos') trashPhotoFile_(op.id);
     deleteRow_(op.table, op.id);
   }
 }
@@ -133,6 +138,29 @@ function deleteRow_(name, id) {
   const sh = ensureSheet_(name);
   const r = findRow_(sh, 0, id);
   if (r > 0) sh.deleteRow(r);
+}
+
+/** Saves an uploaded photo to the "Travel Planner Photos" folder in your Drive. */
+function uploadPhoto_(body) {
+  if (!body.data) return { ok: false, error: 'No image data' };
+  const folders = DriveApp.getFoldersByName(PHOTO_FOLDER);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(PHOTO_FOLDER);
+  const blob = Utilities.newBlob(Utilities.base64Decode(body.data), body.mimeType || 'image/jpeg', body.name || 'photo.jpg');
+  const file = folder.createFile(blob);
+  // Anyone with the link can view, so the image can be shown on your site.
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  const id = file.getId();
+  return { ok: true, fileId: id, url: 'https://lh3.googleusercontent.com/d/' + id + '=w1600' };
+}
+
+function trashPhotoFile_(rowId) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('photos');
+  if (!sh) return;
+  const r = findRow_(sh, 0, rowId);
+  if (r < 0) return;
+  const fileId = sh.getRange(r, TABLES.photos.indexOf('fileId') + 1).getValue();
+  if (!fileId) return;
+  try { DriveApp.getFileById(String(fileId)).setTrashed(true); } catch (e) { /* already gone */ }
 }
 
 function out_(obj) {
