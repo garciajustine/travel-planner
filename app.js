@@ -37,6 +37,12 @@
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: (cur || 'USD').toUpperCase(), maximumFractionDigits: 2 }).format(n); }
     catch { return `${n.toFixed(2)} ${cur || ''}`.trim(); }
   };
+  const linkify = (text) => esc(text).replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, (m) => {
+    const trail = (m.match(/[.,!?;:)\]]+$/) || [''])[0];
+    const url = trail ? m.slice(0, -trail.length) : m;
+    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
+  });
   const mapsUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   const truthy = (v) => v === true || v === 'true' || v === 'TRUE' || v === 1 || v === '1';
 
@@ -94,7 +100,7 @@
       noun: 'note',
       fields: [
         { k: 'title', label: 'Title', type: 'text', required: true },
-        { k: 'body', label: 'Note', type: 'textarea' }
+        { k: 'body', label: 'Note (links like https://… become clickable)', type: 'textarea' }
       ]
     }
   };
@@ -597,10 +603,11 @@
   function renderNotes() {
     const el = $('#note-list');
     if (!db.notes.length) { el.innerHTML = '<div class="empty">Ideas, dream destinations, tips… anything you want to remember.</div>'; return; }
-    el.innerHTML = db.notes.map((n) => `<button type="button" class="note" data-action="edit" data-table="notes" data-id="${esc(n.id)}">
-      <span class="note-main"><b>${esc(n.title)}</b><span>${esc(n.body)}</span></span>
+    el.innerHTML = db.notes.map((n) => `<div class="note" data-action="edit" data-table="notes" data-id="${esc(n.id)}">
+      <span class="note-main"><b>${esc(n.title)}</b><span>${linkify(n.body)}</span></span>
       <img src="assets/leaf.svg" alt="">
-    </button>`).join('');
+      <button type="button" class="icon-btn note-edit" data-action="edit" data-table="notes" data-id="${esc(n.id)}" aria-label="Edit note ${esc(n.title)}">✎</button>
+    </div>`).join('');
   }
 
   // ---------- editor dialog ----------
@@ -711,6 +718,8 @@
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn || btn.matches('input')) return;
+    const link = e.target.closest('a[href]');
+    if (link && btn.contains(link) && link !== btn) return;
     const { action, table, id } = btn.dataset;
     if (action === 'add') {
       if (TRIP_TABLES.includes(table) && !currentTrip()) { toast('Add a trip first'); openEditor('trips', null); return; }
@@ -753,6 +762,15 @@
   // Highlight the nav item for the section in view.
   const navLinks = $$('#nav a');
   navLinks.forEach((a) => a.addEventListener('click', () => { navLinks.forEach((x) => x.classList.toggle('active', x === a)); }));
+
+  const toTop = $('#to-top');
+  const onScroll = () => toTop.classList.toggle('show', window.scrollY > 300);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  toTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    navLinks.forEach((x, i) => x.classList.toggle('active', i === 0));
+  });
 
   let toastTimer;
   function toast(msg) {
