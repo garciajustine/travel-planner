@@ -10,7 +10,7 @@
  *
  * The SECRET stays inside your Google account. Never put it in GitHub.
  */
-const SECRET = 'CHANGE-ME-to-a-long-random-phrase';
+const SECRET = 'oreobango';
 
 const TABLES = {
   settings:  ['key', 'value'],
