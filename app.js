@@ -217,18 +217,67 @@
     return json;
   }
 
+  async function flushQueue() {
+    while (queue.length) {
+      const ops = queue.slice(0, 50);
+      await api('POST', { ops });
+      queue = queue.slice(ops.length);
+      store.set('tp-queue', queue);
+    }
+  }
+
+  // The sample trip that a brand-new device starts with: never upload it.
+  const isSampleTrip = (t) => t && t.name === 'Autumn getaway' && t.destination === 'Kyoto, Japan';
+  const isSampleNote = (n) => (n.title === 'Dream trips' && /^Iceland ring road/.test(n.body || '')) ||
+    (n.title === 'Packing tips' && /^Roll clothes/.test(n.body || ''));
+
+  // Rows on this device that the sheet has never seen (for example, added before sync was set up).
+  // Rows the sheet had before but no longer has were deleted on another device, so they are not included.
+  function unsyncedLocalRows(remote) {
+    const known = new Set(store.get('tp-known', []));
+    const sampleTrips = new Set(db.trips.filter(isSampleTrip).map((t) => t.id));
+    const out = [];
+    TABLES.forEach((t) => {
+      const remoteIds = new Set(remote[t].map((r) => r.id));
+      db[t].forEach((row) => {
+        if (remoteIds.has(row.id) || known.has(row.id)) return;
+        if (t === 'trips' && sampleTrips.has(row.id)) return;
+        if (TRIP_TABLES.includes(t) && sampleTrips.has(row.tripId)) return;
+        if (t === 'notes' && isSampleNote(row)) return;
+        out.push({ table: t, row });
+      });
+    });
+    return out;
+  }
+
   async function sync({ quiet = true } = {}) {
     if (!scriptUrl() || !local.secret || syncState.busy) { renderSync(); return; }
     syncState.busy = true; renderSync();
     try {
-      while (queue.length) {
-        const ops = queue.slice(0, 50);
-        await api('POST', { ops });
-        queue = queue.slice(ops.length);
+      await flushQueue();
+      let { data } = await api('GET');
+      let remote = normalize(data);
+      const missing = unsyncedLocalRows(remote);
+      if (missing.length) {
+        for (const { table, row } of missing) {
+          let r = row;
+          // Photos added before sync was set up live only in this browser: upload them to Drive first.
+          if (table === 'photos' && /^data:image\//.test(row.url || '')) {
+            const res = await api('POST', { action: 'upload', name: 'photo.jpg', mimeType: 'image/jpeg', data: row.url.split(',')[1] });
+            r = { ...row, url: res.url, fileId: res.fileId };
+          }
+          queue.push({ op: 'upsert', table, row: r });
+        }
         store.set('tp-queue', queue);
+        await flushQueue();
+        ({ data } = await api('GET'));
+        remote = normalize(data);
+        toast(`Saved ${missing.length} item${missing.length > 1 ? 's' : ''} from this device to your Google Sheet`);
       }
-      const { data } = await api('GET');
-      if (!queue.length) { db = normalize(data); saveDb(); }
+      if (!queue.length) {
+        db = remote; saveDb();
+        store.set('tp-known', TABLES.flatMap((t) => db[t].map((r) => r.id)));
+      }
       syncState.error = '';
       syncState.last = new Date();
       if (!quiet) toast('Synced with Google Sheets');
@@ -668,7 +717,6 @@
       dlg.close();
       if (changed && scriptUrl() && local.secret) {
         // Connecting to a sheet for the first time: send any local data that isn't there yet.
-        if (!queue.length && !store.get('tp-connected', false)) seedQueueFromLocal();
         store.set('tp-connected', true);
         sync({ quiet: false });
       }
@@ -689,15 +737,6 @@
     dlg.close();
     toast(`${row ? 'Saved' : 'Added'} ${SCHEMA[table].noun}`);
   });
-
-  function seedQueueFromLocal() {
-    const ask = db.trips.length || db.notes.length;
-    if (!ask) return;
-    if (!confirm('Copy the trips and notes already on this device into your Google Sheet?\n\nChoose Cancel if this device only has the sample trip or the sheet already has your data.')) return;
-    Object.entries(db.settings).forEach(([key, value]) => queue.push({ op: 'setting', key, value }));
-    TABLES.forEach((t) => db[t].forEach((row) => queue.push({ op: 'upsert', table: t, row })));
-    store.set('tp-queue', queue);
-  }
 
   $('#editor-cancel').addEventListener('click', () => dlg.close());
   $('#editor-delete').addEventListener('click', () => {

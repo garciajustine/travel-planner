@@ -63,6 +63,7 @@ The URL is fine to commit, but **never commit the secret key**.
 
 ### 6. On each device
 Open the site, then go to **Settings** and enter your **secret key** (plus the URL if you chose Option B), then click **Save**.
+Anything you added on that device before connecting is uploaded to the sheet automatically (the sample Kyoto trip is skipped).
 The status in the top right should change to **Synced**. Do this once per phone or computer.
 
 Tip: on your phone, use **Share → Add to Home Screen** so the planner opens like an app.
